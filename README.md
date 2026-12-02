@@ -5,13 +5,13 @@ Install `cifp` to manage Hyperproxies, vaults, and secure shares from your termi
 ## Install
 
 ```sh
+npm install --global @proxiesai/cli
+# Or install without Node.js on macOS or Linux:
 brew install proxies-ai/tap/cifp
 ```
 
-The npmjs.org package `@proxiesai/cli@0.1.0` is staged but not yet available.
-Use Homebrew, GitHub Packages, or the native release downloads in the meantime.
-
-The npm packages require Node.js 22 or later. Downloads are also available for
+The [public npm package](https://www.npmjs.com/package/@proxiesai/cli) requires
+Node.js 22 or later. Standalone downloads are also available for
 macOS and Linux (Arm64 and x64) and Windows (x64) from
 [GitHub Releases](https://github.com/Proxies-ai/cli/releases).
 
