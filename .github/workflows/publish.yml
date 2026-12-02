@@ -46,6 +46,15 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: npm publish "./proxies-ai-cli-$VERSION.tgz" --access public --ignore-scripts --registry=https://npm.pkg.github.com/
+      - name: Verify a clean GitHub Packages install
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          prefix="$(mktemp -d)"
+          npm install --global --prefix "$prefix" --ignore-scripts "@proxies-ai/cli@$VERSION" --registry=https://npm.pkg.github.com/
+          test "$("$prefix/bin/cifp" --version)" = "cifp version $VERSION"
 
   npmjs:
     if: ${{ inputs.registry == 'npmjs' && github.ref == 'refs/heads/main' }}
