@@ -1,0 +1,77 @@
+name: Publish CLI package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of an existing GitHub Release (without the v)
+        required: true
+        type: string
+      registry:
+        description: Registry to publish to
+        required: true
+        type: choice
+        options:
+          - github
+          - npmjs
+
+permissions: {}
+
+jobs:
+  github:
+    if: ${{ inputs.registry == 'github' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          registry-url: https://npm.pkg.github.com/
+          scope: "@proxies-ai"
+      - name: Download and verify the published GitHub artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          asset="proxies-ai-cli-$VERSION.tgz"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --pattern npm-checksums.txt
+          awk -v file="$asset" '$2 == file {print; count++} END {if (count != 1) exit 1}' npm-checksums.txt > checksum
+          sha256sum --strict -c checksum
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: npm publish "./proxies-ai-cli-$VERSION.tgz" --access public --ignore-scripts --registry=https://npm.pkg.github.com/
+
+  npmjs:
+    if: ${{ inputs.registry == 'npmjs' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org/
+      - name: Download and verify the published npm artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          asset="proxiesai-cli-$VERSION.tgz"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --pattern npm-checksums.txt
+          awk -v file="$asset" '$2 == file {print; count++} END {if (count != 1) exit 1}' npm-checksums.txt > checksum
+          sha256sum --strict -c checksum
+      - name: Check npm trusted-publishing support
+        run: node -e 'const [major, minor, patch] = require("node:child_process").execFileSync("npm", ["--version"], {encoding:"utf8"}).trim().split(".").map(Number); if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) process.exit(1)'
+      - name: Publish to npm using trusted publishing
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm publish "./proxiesai-cli-$VERSION.tgz" --access public --ignore-scripts --registry=https://registry.npmjs.org/
