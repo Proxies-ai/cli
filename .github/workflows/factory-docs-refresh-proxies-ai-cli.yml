@@ -1,5 +1,5 @@
 # factory-automation: 860d7899-71df-464e-81c8-f2b6b1cf8be7
-name: Docs Refresh (Proxies-ai/cli)
+name: GitHub Wiki Refresh (Proxies-ai/cli)
 "on":
   workflow_dispatch: {}
   push:
